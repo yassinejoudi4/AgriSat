@@ -1,0 +1,6 @@
+# Core dependencies (Python 3.9-3.12)
+numpy==1.26.4
+matplotlib==3.9.2
+pillow
+tensorflow==2.18.0   # includes Keras 3
+skillsnetwork
