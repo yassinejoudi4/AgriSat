@@ -8,6 +8,7 @@ DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 
 
 def main():
+    (DATA_DIR / "raw").mkdir(parents=True, exist_ok=True)  # otherwise Keras falls back to /tmp
     # Download into data/raw and extract (skipped if already downloaded)
     path = tf.keras.utils.get_file(
         fname="images-dataSAT.tar",
