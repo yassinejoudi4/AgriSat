@@ -17,9 +17,9 @@ from models.custom_models import get_models
 CHECKPOINT_DIR = KERAS_DIR / "checkpoints"
 REPORT_DIR = KERAS_DIR / "reports"
 
-def train_model(model, epochs=15, lr=1e-3, batch_size=32):
+def train_model(model, epochs=8, lr=1e-3, batch_size=32):
     """Train one model; return (history, best_model, val_ds, train_time)."""
-    train_ds, val_ds = load_datasets(batch_size=batch_size)
+    train_ds, val_ds, _ = load_datasets(batch_size=batch_size)
     model.compile(
         optimizer=keras.optimizers.Adam(lr),
         loss="binary_crossentropy",
@@ -57,4 +57,12 @@ if __name__ == "__main__":
 
     plot_metrics(save_history(histories, REPORT_DIR), REPORT_DIR / "figures")
     best_name = save_summary(rows, REPORT_DIR)
-    keras.models.load_model(CHECKPOINT_DIR / f"best_{best_name}.keras").summary()
+    # Final, single evaluation of the selected model on the test set
+    _, _, test_ds = load_datasets()
+    best = keras.models.load_model(CHECKPOINT_DIR / f"best_{best_name}.keras")
+    results = evaluate_model(best, test_ds)
+    results["test_loss"] = results.pop("val_loss")
+    (REPORT_DIR / "test_results.txt").write_text(f"{best_name}: {results}\n")
+    print(best_name, results)
+    best.summary()  # display the selected model's layers and parameters
+    print({k: round(float(v), 4) for k, v in results.items()})  # readable output
