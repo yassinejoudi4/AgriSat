@@ -1,9 +1,6 @@
-"""Custom data loader: same settings as the built-in pipeline, written by hand."""
+"""Custom data loader: same settings and split as the built-in pipeline."""
 import math
 import os
-import time
-from pathlib import Path
-
 import keras
 import numpy as np
 from keras import layers
@@ -13,17 +10,18 @@ from data_loader import DATA_DIR  # reuse the same dataset path
 CLASSES = ["class_0_non_agri", "class_1_agri"]  # index = label
 
 
-def list_images(seed=42, val_split=0.2):
-    """Collect paths and labels, shuffle them, then split train/validation."""
+def list_images(seed=42):
+    """Return train, validation and test (path, label) lists (70/15/15)."""
     samples = []
     for label, name in enumerate(CLASSES):
         folder = os.path.join(DATA_DIR, name)
         for file in sorted(os.listdir(folder)):  # stable order before shuffling
             if file.lower().endswith((".jpg", ".jpeg", ".png")):
                 samples.append((os.path.join(folder, file), label))
-    np.random.default_rng(seed).shuffle(samples)  # reproducible shuffle
-    cut = len(samples) - int(len(samples) * val_split)
-    return samples[:cut], samples[cut:]
+    np.random.RandomState(seed).shuffle(samples)  # same shuffle as Keras
+    cut = len(samples) - int(0.3 * len(samples))  # 70% train
+    half = (len(samples) - cut) // 2              # 15% val, 15% test
+    return samples[:cut], samples[cut:cut + half], samples[cut + half:]
 
 
 def custom_data_generator(samples, batch_size=32, target_size=(64, 64),
@@ -52,20 +50,4 @@ def custom_data_generator(samples, batch_size=32, target_size=(64, 64),
 
 
 if __name__ == "__main__":
-    train, val = list_images()
-    steps = math.ceil(len(train) / 32)  # batches per epoch
-    generator = custom_data_generator(train)
-
-    for _ in range(steps):  # warm-up epoch
-        next(generator)
-
-    # Time one epoch
-    start = time.perf_counter()
-    n_images = sum(len(next(generator)[0]) for _ in range(steps))
-    duration = time.perf_counter() - start
-
-    # Append the result to the comparison report
-    report = Path(__file__).with_name("compare_Custom_builtIn.md")
-    with report.open("a", encoding="utf-8") as f:
-        f.write(f"| custom | {n_images} | {duration:.2f} | {n_images / duration:.0f} |\n")
-    print(f"Report updated: {report}")
+    print([len(split) for split in list_images()])  # expected: [4200, 900, 900]
