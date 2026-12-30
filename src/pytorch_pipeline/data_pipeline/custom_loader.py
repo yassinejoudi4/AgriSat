@@ -33,17 +33,17 @@ train_tf = T.Compose([T.RandomHorizontalFlip(), T.RandomVerticalFlip(),
                       T.RandomRotation(72), T.RandomAffine(0, scale=(0.9, 1.1)), base_tf])
 
 
-def split(transform):
-    """Same 80/20 split (seed 42) as the built-in loader."""
-    return random_split(SatelliteDataset(transform), [0.8, 0.2],
-                        generator=torch.Generator().manual_seed(42))
+def load_datasets(batch_size=32, seed=42):
+    """Return train, validation and test loaders (70/15/15)."""
+    parts = []
+    for i, tf in enumerate([train_tf, base_tf, base_tf]):  # augment train only
+        g = torch.Generator().manual_seed(seed)            # same split each time
+        parts.append(random_split(SatelliteDataset(tf), [0.7, 0.15, 0.15], generator=g)[i])
+    return tuple(DataLoader(p, batch_size=batch_size, shuffle=(i == 0), num_workers=2)
+                 for i, p in enumerate(parts))
 
 
-train_data, _ = split(train_tf)
-_, val_data = split(base_tf)
-train_loader = DataLoader(train_data, batch_size=32, shuffle=True)
-val_loader = DataLoader(val_data, batch_size=32)
+train_loader, val_loader, test_loader = load_datasets()  # used by the benchmark
 
-# Quick check
-print(len(train_data), len(val_data))
-print(next(iter(train_loader))[0].shape)
+if __name__ == "__main__":
+    print([len(dl.dataset) for dl in (train_loader, val_loader, test_loader)])  # 4200, 900, 900

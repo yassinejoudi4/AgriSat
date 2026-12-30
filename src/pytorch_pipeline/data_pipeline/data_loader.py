@@ -18,18 +18,15 @@ train_tf = T.Compose([
 ])
 
 
-def split(transform):
-    """Return the same 80/20 split (seed 42) with the given transform."""
-    data = datasets.ImageFolder(DATA_DIR, transform=transform)
-    return random_split(data, [0.8, 0.2], generator=torch.Generator().manual_seed(42))
+def load_datasets(batch_size=32, seed=42):
+    """Return train, validation and test loaders (70/15/15)."""
+    parts = []
+    for i, tf in enumerate([train_tf, base_tf, base_tf]):  # augment train only
+        data = datasets.ImageFolder(DATA_DIR, transform=tf)
+        g = torch.Generator().manual_seed(seed)  # same split each time
+        parts.append(random_split(data, [0.7, 0.15, 0.15], generator=g)[i])
+    return tuple(DataLoader(p, batch_size=batch_size, shuffle=(i == 0), num_workers=2)
+                 for i, p in enumerate(parts))
 
 
-train_data, _ = split(train_tf)  # augmented
-_, val_data = split(base_tf)     # not augmented
-
-train_loader = DataLoader(train_data, batch_size=32, shuffle=True)
-val_loader = DataLoader(val_data, batch_size=32)
-
-# Quick check: dataset sizes and first batch shape
-print(len(train_data), len(val_data))        # expected: 4800 1200
-print(next(iter(train_loader))[0].shape)     # expected: torch.Size([32, 3, 64, 64])
+train_loader, val_loader, test_loader = load_datasets()  # used by the benchmark

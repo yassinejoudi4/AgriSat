@@ -2,5 +2,5 @@
 
 | Method | Images | Time per epoch (s) | Images/s |
 |---|---|---|---|
-| built-in | 4800 | 3.12 | 1538 |
-| custom | 4800 | 3.55 | 1352 |
+| built-in | 4200 | 14.96 | 281 |
+| custom | 4200 | 30.81 | 136 |
