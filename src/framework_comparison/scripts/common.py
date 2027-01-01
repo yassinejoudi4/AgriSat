@@ -7,8 +7,8 @@ matplotlib.use("Agg")  # save figures without a display
 import matplotlib.pyplot as plt
 import pandas as pd
 
-HERE = Path(__file__).resolve().parent
-SRC = HERE.parent
+HERE = Path(__file__).resolve().parents[1]  # framework_comparison/
+SRC = HERE.parent                           # project src/
 REPORT = HERE / "comparison.md"
 FIGURES = HERE / "figures"
 COLORS = {"Keras": "red", "PyTorch": "green"}
