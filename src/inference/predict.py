@@ -62,7 +62,8 @@ def summarize(framework, name, probs):
             "class": "agricultural" if mean >= 0.5 else "non agricultural",
             "mean_probability": mean,                      # probability of 'agricultural'
             "agri_tiles": float((probs >= 0.5).mean()),    # share of agricultural tiles
-            "tiles": len(probs)}
+            "tiles": len(probs),
+            "probs": probs}  # per-tile probabilities, used by the app heatmap
 
 
 def predict(image_path):
